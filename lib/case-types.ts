@@ -95,6 +95,9 @@ export interface CaseDetail {
   judge?: string;
   nextHearing?: string;
   client: string;
+  partyDetails?: string;
+  summary?: string;
+  team?: string[];
   clientPhone?: string;
   clientEmail?: string;
   openedOn: string;

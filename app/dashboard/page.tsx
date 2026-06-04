@@ -1,231 +1,138 @@
 "use client";
 
 import Link from "next/link";
-import {
-  MessageSquare,
-  FileText,
-  FolderOpen,
-  Plus,
-  Clock,
-  ArrowRight,
-  Scale,
-  TrendingUp,
-  Zap,
-  ChevronRight,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { AuthGuard } from "@/components/auth/AuthGuard";
 import { AppShell } from "@/components/layout/app-shell";
+import { getAllCasesForUser } from "@/lib/mock-case-data";
 import { Badge } from "@/components/ui/index";
-import { MOCK_CASES, MOCK_DRAFTS } from "@/lib/mock-data";
+import {
+  Scale, Briefcase, FileText, PenLine, FileSearch,
+  ChevronRight, Plus, Sparkles, Gavel, Clock
+} from "lucide-react";
+import type { CaseDetail } from "@/lib/case-types";
 
 const QUICK_ACTIONS = [
-  {
-    href: "/chat",
-    icon: MessageSquare,
-    label: "AI Legal Chat",
-    description: "Ask any legal question",
-    color: "bg-blue-50 text-blue-600",
-    accent: "hover:border-blue-300",
-  },
-  {
-    href: "/drafts",
-    icon: FileText,
-    label: "Generate Draft",
-    description: "Bail, notices, petitions",
-    color: "bg-violet-50 text-violet-600",
-    accent: "hover:border-violet-300",
-  },
-  {
-    href: "/documents",
-    icon: FolderOpen,
-    label: "Upload Document",
-    description: "Analyze FIRs & contracts",
-    color: "bg-emerald-50 text-emerald-600",
-    accent: "hover:border-emerald-300",
-  },
-  {
-    href: "/drafts?type=bail",
-    icon: Scale,
-    label: "Bail Application",
-    description: "Instant draft with AI",
-    color: "bg-amber-50 text-amber-600",
-    accent: "hover:border-amber-300",
-  },
+  { href: "/drafts?type=bail", icon: Scale, title: "Draft Bail Application", description: "AI-powered bail application", color: "bg-blue-50 text-blue-600 border-blue-100" },
+  { href: "/drafts?type=notice", icon: FileText, title: "Draft Legal Notice", description: "Create a notice in minutes", color: "bg-indigo-50 text-indigo-600 border-indigo-100" },
+  { href: "/drafts?type=petition", icon: PenLine, title: "Draft Petition", description: "Petitions with AI assistance", color: "bg-orange-50 text-orange-600 border-orange-100" },
+  { href: "/chat", icon: FileSearch, title: "Summarize Case", description: "Get instant case summary", color: "bg-emerald-50 text-emerald-600 border-emerald-100" },
 ];
 
-const STATUS_COLORS: Record<string, string> = {
-  blue: "blue",
-  green: "green",
-  amber: "amber",
-  red: "red",
+const STATUS_VARIANT: Record<string, "blue" | "green" | "amber" | "red" | "default"> = {
+  "Active": "blue",
+  "In Progress": "blue",
+  "Hearing Scheduled": "green",
+  "Drafting": "amber",
+  "Closed": "default",
+  "Awaiting Documents": "red",
 };
 
-const STATS = [
-  { label: "Active Cases", value: "4", icon: Scale, change: "+2 this month", up: true },
-  { label: "Drafts Generated", value: "12", icon: FileText, change: "+5 this week", up: true },
-  { label: "Documents Analyzed", value: "8", icon: FolderOpen, change: "3 pending review", up: false },
-  { label: "AI Queries", value: "47", icon: Zap, change: "+18 this week", up: true },
-];
-
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const [cases, setCases] = useState<CaseDetail[]>([]);
+
+  useEffect(() => {
+    if (user) {
+      setCases(getAllCasesForUser(user.id));
+    }
+  }, [user]);
+
+  if (!user) return <AuthGuard><div /></AuthGuard>;
+
   return (
-    <AppShell
-      title="Dashboard"
-      subtitle="Good morning — here's your legal workspace"
-      actions={
-        <Link
-          href="/chat"
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm"
-        >
-          <Plus className="h-4 w-4" />
-          New Chat
-        </Link>
-      }
-    >
-      <div className="space-y-6 max-w-6xl">
-        {/* Welcome banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 p-6 text-white shadow-lg">
-          <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/5" />
-          <div className="absolute -right-4 bottom-0 h-24 w-24 rounded-full bg-white/5" />
-          <div className="relative">
-            <p className="text-blue-200 text-sm font-medium mb-1">Welcome back</p>
-            <h2 className="text-2xl font-bold mb-2">Your AI Legal Copilot is ready</h2>
-            <p className="text-blue-100 text-sm max-w-md mb-4">
-              Draft bail applications, analyze FIRs, generate legal notices — all in seconds with AI assistance.
-            </p>
-            <Link
-              href="/chat"
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 transition-colors"
-            >
-              <MessageSquare className="h-4 w-4" />
-              Start Legal Chat
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {STATS.map(({ label, value, icon: Icon, change, up }) => (
-            <div key={label} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="flex items-start justify-between mb-3">
-                <div className="h-9 w-9 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center">
-                  <Icon className="h-4 w-4 text-gray-500" />
-                </div>
-                <div className={`flex items-center gap-1 text-[11px] font-medium ${up ? "text-emerald-600" : "text-gray-400"}`}>
-                  {up && <TrendingUp className="h-3 w-3" />}
-                  {change}
-                </div>
+    <AuthGuard>
+      <AppShell noPadding>
+        <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8">
+          
+          {/* Welcome Banner */}
+          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-6 sm:p-8 text-white shadow-lg shadow-blue-200 relative overflow-hidden">
+            <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
+            <div className="absolute -right-4 -bottom-8 h-24 w-24 rounded-full bg-white/5" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-3">
+                <Sparkles className="h-4 w-4 text-blue-200" />
+                <span className="text-xs font-semibold text-blue-200 uppercase tracking-widest">AI Legal Copilot</span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{value}</p>
-              <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+              <h1 className="text-2xl sm:text-3xl font-black mb-2">
+                Welcome, {user.name.split(" ")[0]}! 👋
+              </h1>
+              <p className="text-blue-100 text-sm sm:text-base max-w-md">
+                Your workspace is ready. {cases.length > 0 ? "You have active cases to manage." : "Add your first case to get started, or use the quick actions below to draft a document."}
+              </p>
             </div>
-          ))}
-        </div>
-
-        {/* Quick Actions */}
-        <div>
-          <h2 className="text-sm font-semibold text-gray-900 mb-3">Quick Actions</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {QUICK_ACTIONS.map(({ href, icon: Icon, label, description, color, accent }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`group flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 transition-all hover:shadow-md ${accent}`}
-              >
-                <div className={`h-10 w-10 rounded-lg ${color} flex items-center justify-center transition-transform group-hover:scale-110`}>
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">{label}</p>
-                  <p className="text-xs text-gray-500 mt-0.5">{description}</p>
-                </div>
-                <ChevronRight className="h-3.5 w-3.5 text-gray-300 group-hover:text-gray-500 group-hover:translate-x-0.5 transition-all mt-auto ml-auto" />
-              </Link>
-            ))}
           </div>
-        </div>
 
-        {/* Cases + Drafts */}
-        <div className="grid lg:grid-cols-2 gap-6">
-          {/* Recent Cases */}
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-900">Recent Cases</h2>
-              <Link href="/cases" className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
-                View all <ChevronRight className="h-3 w-3" />
+          {/* Active Cases Section */}
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-bold text-gray-900 tracking-wide uppercase">Active Cases</h2>
+              <Link href="/cases/new" className="text-[13px] font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                <Plus className="h-3.5 w-3.5" /> New Case
               </Link>
             </div>
-            <div className="divide-y divide-gray-50">
-              {MOCK_CASES.slice(0, 3).map((c) => (
-                <Link
-                  key={c.id}
-                  href={`/cases/${c.id}`}
-                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-gray-50 transition-colors group"
-                >
-                  <div className="h-8 w-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <Scale className="h-3.5 w-3.5 text-blue-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate group-hover:text-blue-700">{c.title}</p>
-                    <p className="text-xs text-gray-500 truncate">{c.type} · {c.court}</p>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Clock className="h-3 w-3 text-gray-400" />
-                      <p className="text-[11px] text-gray-400">{c.lastActivity}</p>
+
+            {cases.length === 0 ? (
+              <div className="border-2 border-dashed border-gray-200 rounded-2xl p-12 text-center bg-gray-50/50 hover:border-blue-300 hover:bg-blue-50/20 transition-all cursor-pointer group">
+                <div className="h-14 w-14 rounded-2xl bg-gray-100 group-hover:bg-blue-100 flex items-center justify-center mx-auto mb-4 transition-colors">
+                  <Briefcase className="h-7 w-7 text-gray-400 group-hover:text-blue-600 transition-colors" />
+                </div>
+                <h3 className="text-base font-bold text-gray-700 mb-2">No active cases yet</h3>
+                <p className="text-sm text-gray-500 mb-5 max-w-xs mx-auto">Add your first case to begin tracking, drafting, and researching with AI.</p>
+                <Link href="/cases/new" className="inline-flex items-center gap-2 bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-colors shadow-sm">
+                  <Plus className="h-4 w-4" /> Add First Case
+                </Link>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                {cases.map((c) => (
+                  <Link key={c.id} href={`/cases/${c.id}`} className="flex items-start gap-4 rounded-xl border border-gray-200 bg-white p-5 hover:shadow-md hover:border-blue-200 transition-all group">
+                    <div className="h-12 w-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+                      <Scale className="h-6 w-6 text-blue-600" />
                     </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <p className="text-base font-bold text-gray-900 group-hover:text-blue-700 transition-colors">{c.title}</p>
+                        <Badge variant={STATUS_VARIANT[c.status] ?? "default"}>{c.status}</Badge>
+                      </div>
+                      <div className="flex items-center gap-3 mt-1 flex-wrap">
+                        <span className="flex items-center gap-1 text-sm text-gray-500"><Gavel className="h-3.5 w-3.5 text-gray-400" />{c.court}</span>
+                        <span className="text-gray-300">·</span>
+                        <span className="text-sm text-gray-500">{c.type}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-2.5">
+                        <Clock className="h-3.5 w-3.5 text-gray-400" />
+                        <p className="text-xs font-medium text-gray-500">{c.lastActivity}</p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-5 w-5 text-gray-300 group-hover:text-blue-500 shrink-0 mt-3.5 transition-all" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Quick Actions */}
+          <section>
+            <h2 className="text-sm font-bold text-gray-900 tracking-wide uppercase mb-4">Quick Actions</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {QUICK_ACTIONS.map((action, idx) => (
+                <Link key={idx} href={action.href}
+                  className="group flex flex-col items-center text-center p-5 rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-md hover:border-gray-200 transition-all"
+                >
+                  <div className={`h-11 w-11 rounded-xl flex items-center justify-center mb-3 border ${action.color} group-hover:scale-110 transition-transform duration-200`}>
+                    <action.icon className="h-5 w-5" />
                   </div>
-                  <Badge variant={STATUS_COLORS[c.statusColor] as "blue" | "green" | "amber" | "red"}>
-                    {c.status}
-                  </Badge>
+                  <h3 className="text-[13px] font-bold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors">{action.title}</h3>
+                  <p className="text-[11px] text-gray-500 leading-snug">{action.description}</p>
                 </Link>
               ))}
             </div>
-          </div>
+          </section>
 
-          {/* Recent Drafts */}
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h2 className="text-sm font-semibold text-gray-900">Recent Drafts</h2>
-              <Link href="/drafts" className="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
-                View all <ChevronRight className="h-3 w-3" />
-              </Link>
-            </div>
-            <div className="divide-y divide-gray-50">
-              {MOCK_DRAFTS.map((d) => (
-                <Link
-                  key={d.id}
-                  href="/drafts"
-                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-gray-50 transition-colors group"
-                >
-                  <div className="h-8 w-8 rounded-lg bg-violet-50 border border-violet-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <FileText className="h-3.5 w-3.5 text-violet-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate group-hover:text-blue-700">{d.title}</p>
-                    <p className="text-xs text-gray-500 truncate">{d.type} · {d.court}</p>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Clock className="h-3 w-3 text-gray-400" />
-                      <p className="text-[11px] text-gray-400">Updated {d.updatedAt}</p>
-                    </div>
-                  </div>
-                  <Badge variant={d.status === "Ready for Review" ? "green" : "default"}>
-                    {d.status}
-                  </Badge>
-                </Link>
-              ))}
-              {/* Prompt to create */}
-              <Link
-                href="/drafts"
-                className="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition-colors group"
-              >
-                <div className="h-8 w-8 rounded-lg border-2 border-dashed border-gray-200 flex items-center justify-center shrink-0">
-                  <Plus className="h-3.5 w-3.5 text-gray-400" />
-                </div>
-                <p className="text-sm text-gray-400 group-hover:text-blue-600">Generate new draft with AI…</p>
-              </Link>
-            </div>
-          </div>
         </div>
-      </div>
-    </AppShell>
+      </AppShell>
+    </AuthGuard>
   );
 }

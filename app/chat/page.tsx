@@ -143,10 +143,12 @@ function ChatUI() {
     const assistantMsgId = newId();
 
     try {
+      const authUser = JSON.parse(localStorage.getItem("lexora_auth_user") || "{}");
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: apiMessages }),
+        body: JSON.stringify({ messages: apiMessages, userId: authUser.email }),
       });
 
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);

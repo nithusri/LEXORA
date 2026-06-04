@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Upload,
   FileText,
@@ -15,7 +15,7 @@ import {
   Clock,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
-import { MOCK_DOCUMENTS } from "@/lib/mock-data";
+import { AuthGuard } from "@/components/auth/AuthGuard";
 import { Badge } from "@/components/ui/index";
 import { LegalMarkdown } from "@/components/chat/markdown";
 import { cn } from "@/lib/utils";
@@ -160,30 +160,45 @@ The FIR prima facie discloses offences under the IPC. Immediate legal action is 
 }
 
 export default function DocumentsPage() {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [documents, setDocuments] = useState<UploadedDoc[]>(
-    MOCK_DOCUMENTS.map((d) => ({
-      ...d,
-      status: "analyzed" as const,
-    }))
+  return (
+    <AuthGuard>
+      <DocumentsPageInner />
+    </AuthGuard>
   );
-  const [selectedId, setSelectedId] = useState<string | null>(MOCK_DOCUMENTS[0]?.id ?? null);
+}
+
+function DocumentsPageInner() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [documents, setDocuments] = useState<UploadedDoc[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
   const selectedDoc = documents.find((d) => d.id === selectedId);
+
+  const fetchDocuments = async () => {
+    try {
+      const authUser = JSON.parse(localStorage.getItem("lexora_auth_user") || "{}");
+      if (!authUser.email) return;
+      const res = await fetch(`/api/documents/list?userId=${authUser.email}`);
+      const data = await res.json();
+      if (data.success) setDocuments(data.documents);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    fetchDocuments();
+  }, []);
 
   const processFile = async (file: File) => {
     const docId = `doc-${Date.now()}`;
     const newDoc: UploadedDoc = {
       id: docId,
       name: file.name,
-      type: file.name.toLowerCase().includes("fir")
-        ? "FIR"
-        : file.name.toLowerCase().includes("contract") || file.name.toLowerCase().includes("agreement")
-        ? "Contract"
-        : "Legal Document",
+      type: file.type || "Legal Document",
       size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      uploadedAt: "Just now",
+      uploadedAt: "Uploading...",
       status: "analyzing",
       file,
     };
@@ -191,13 +206,26 @@ export default function DocumentsPage() {
     setDocuments((prev) => [newDoc, ...prev]);
     setSelectedId(docId);
 
-    // Simulate AI analysis
-    await new Promise((r) => setTimeout(r, 2000 + Math.random() * 1000));
+    const authUser = JSON.parse(localStorage.getItem("lexora_auth_user") || "{}");
+    if (!authUser.email) return;
 
-    const summary = getMockSummary(file.name);
-    setDocuments((prev) =>
-      prev.map((d) => (d.id === docId ? { ...d, status: "analyzed", summary } : d))
-    );
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("userId", authUser.email);
+
+      const res = await fetch("/api/documents/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success) {
+         fetchDocuments();
+      }
+    } catch (err) {
+      console.error("Upload failed", err);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -271,11 +299,11 @@ export default function DocumentsPage() {
               </div>
             ) : (
               documents.map((doc) => (
-                <button
+                <div
                   key={doc.id}
                   onClick={() => setSelectedId(doc.id)}
                   className={cn(
-                    "group w-full flex items-start gap-3 px-4 py-3 text-left transition-colors",
+                    "group w-full flex items-start gap-3 px-4 py-3 text-left transition-colors cursor-pointer",
                     selectedId === doc.id ? "bg-blue-50" : "hover:bg-gray-50"
                   )}
                 >
@@ -308,7 +336,7 @@ export default function DocumentsPage() {
                   >
                     <X className="h-3 w-3" />
                   </button>
-                </button>
+                </div>
               ))
             )}
           </div>
@@ -330,11 +358,16 @@ export default function DocumentsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                  <button onClick={() => window.open(URL.createObjectURL(selectedDoc.file || new Blob()), "_blank")} className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
                     <Eye className="h-3.5 w-3.5" />
                     View
                   </button>
-                  <button className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                  <button onClick={() => {
+                      const a = document.createElement("a");
+                      a.href = URL.createObjectURL(selectedDoc.file || new Blob());
+                      a.download = selectedDoc.name;
+                      a.click();
+                    }} className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
                     <Download className="h-3.5 w-3.5" />
                     Download
                   </button>

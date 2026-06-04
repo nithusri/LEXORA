@@ -14,6 +14,8 @@ import {
   Briefcase,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth-context";
+import { LogOut } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -25,6 +27,7 @@ const NAV_ITEMS = [
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
 
   const isActive = (href: string) =>
     href === "/dashboard"
@@ -131,15 +134,22 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           </Link>
 
           {/* User row */}
-          <div className="flex items-center gap-2.5 px-3 py-2 mt-1 rounded-lg bg-gray-50">
-            <div className="h-7 w-7 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-[11px] font-bold text-white shrink-0">
-              SA
+          {user && (
+            <div className="mt-1">
+              <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-gray-50">
+                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-[11px] font-bold text-white shrink-0">
+                  {user.name.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-semibold text-gray-900 truncate">{user.name}</p>
+                  <p className="text-[10px] text-gray-400 truncate">{user.role}</p>
+                </div>
+                <button onClick={logout} title="Sign out" className="text-gray-400 hover:text-red-500 transition-colors p-1">
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-semibold text-gray-900 truncate">Senior Advocate</p>
-              <p className="text-[10px] text-gray-400 truncate">Lexora Pro</p>
-            </div>
-          </div>
+          )}
         </div>
       </aside>
     </>
